@@ -27,6 +27,62 @@ public interface ForestryAlertConfig extends Config
 	@ConfigSection(name = "General", description = "Notification and timing options", position = 3)
 	String generalSection = "general";
 
+	@ConfigSection(name = "Idle alert", description = "Alert when you stop woodcutting", position = 4)
+	String idleSection = "idle";
+
+	// ---------------------------------------------------------------- Idle
+
+	@ConfigItem(keyName = "idleAlert", name = "Alert when idle", description = "Alert when you stop woodcutting (tree depleted, inventory full, etc.)", section = idleSection, position = 0)
+	default boolean idleAlert()
+	{
+		return true;
+	}
+
+	@Range(min = 1, max = 60)
+	@Units(Units.SECONDS)
+	@ConfigItem(keyName = "idleDelay", name = "Idle delay", description = "How long you must stop chopping before the idle alert fires", section = idleSection, position = 1)
+	default int idleDelay()
+	{
+		return 3;
+	}
+
+	@ConfigItem(keyName = "idlePauseDuringEvents", name = "Pause during events", description = "Don't send idle alerts while a Forestry event is active nearby (you're probably doing the event)", section = idleSection, position = 2)
+	default boolean idlePauseDuringEvents()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "idleSound", name = "Play sound", description = "Play the alert sound (Sound section settings) when idle", section = idleSection, position = 3)
+	default boolean idleSound()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "idleFlash", name = "Flash screen", description = "Flash the screen (Visual section style and duration) when idle", section = idleSection, position = 4)
+	default boolean idleFlash()
+	{
+		return true;
+	}
+
+	@Alpha
+	@ConfigItem(keyName = "idleFlashColor", name = "Idle flash color", description = "Flash color for the idle alert, so it looks different from an event alert", section = idleSection, position = 5)
+	default Color idleFlashColor()
+	{
+		return new Color(255, 140, 0, 110);
+	}
+
+	@ConfigItem(keyName = "idleNotification", name = "RuneLite notification", description = "Send a RuneLite notification when idle", section = idleSection, position = 6)
+	default Notification idleNotification()
+	{
+		return Notification.ON;
+	}
+
+	@ConfigItem(keyName = "idleChatMessage", name = "Chat message", description = "Print a message in the chatbox when idle", section = idleSection, position = 7)
+	default boolean idleChatMessage()
+	{
+		return false;
+	}
+
 	// ---------------------------------------------------------------- Events
 
 	@ConfigItem(keyName = "alertRisingRoots", name = "Rising Roots", description = "Alert for Rising Roots", section = eventsSection, position = 0)

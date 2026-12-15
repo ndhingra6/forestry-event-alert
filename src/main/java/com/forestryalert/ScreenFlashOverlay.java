@@ -26,6 +26,7 @@ class ScreenFlashOverlay extends Overlay
 
 	private volatile long flashStart;
 	private volatile long flashEnd;
+	private volatile Color flashColor;
 
 	@Inject
 	ScreenFlashOverlay(Client client, ForestryAlertConfig config)
@@ -41,6 +42,12 @@ class ScreenFlashOverlay extends Overlay
 
 	void start()
 	{
+		start(config.flashColor());
+	}
+
+	void start(Color color)
+	{
+		flashColor = color;
 		long now = System.currentTimeMillis();
 		flashStart = now;
 		flashEnd = now + config.flashDuration() * 1000L;
@@ -61,7 +68,7 @@ class ScreenFlashOverlay extends Overlay
 			return null;
 		}
 
-		Color base = config.flashColor();
+		Color base = flashColor != null ? flashColor : config.flashColor();
 		double strength = 1.0;
 		if (style == FlashStyle.PULSE || style == FlashStyle.BORDER)
 		{

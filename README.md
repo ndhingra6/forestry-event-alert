@@ -28,6 +28,10 @@ Detection uses the NPCs and objects each event spawns (IDs from RuneLite's own `
 
 Every event can be toggled on or off. "Max distance" limits alerts to events within N tiles. "Re-alert delay" stops the same event from alerting twice when it reloads after a loading screen.
 
+## Idle alert
+
+When you stop woodcutting (tree depleted, inventory full, interrupted...) for longer than the **Idle delay** (default 3 seconds), the plugin plays the alert sound, flashes the screen in a separate color (orange by default) and sends a RuneLite notification. It fires once per chopping session and, by default, stays quiet while a Forestry event is active so it doesn't nag you while you do the event. Everything is configurable under **Idle alert**. Type `::forestryidle` to preview it.
+
 Type `::forestryalert` in the chatbox to preview your sound and visual settings.
 
 > Tip: the core Woodcutting plugin also has per-event Forestry notifications. If you get two tray notifications, turn one of them off.

@@ -22,6 +22,7 @@ import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.NpcSpawned;
 import net.runelite.client.Notifier;
@@ -44,6 +45,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 public class ForestryAlertPlugin extends Plugin
 {
 	private static final String TEST_COMMAND = "forestryalert";
+	private static final String IDLE_TEST_COMMAND = "forestryidle";
 
 	@Inject
 	private Client client;
@@ -89,6 +91,16 @@ public class ForestryAlertPlugin extends Plugin
 	@Getter(AccessLevel.PACKAGE)
 	private final Map<ForestryEvent, Long> recentAlerts = Collections.synchronizedMap(new LinkedHashMap<>());
 
+	/**
+	 * When the player was last seen with a woodcutting animation.
+	 */
+	private long lastChopMillis;
+
+	/**
+	 * True while the player has been chopping and the idle alert hasn't fired yet.
+	 */
+	private boolean idleArmed;
+
 	@Provides
 	ForestryAlertConfig provideConfig(ConfigManager configManager)
 	{
@@ -126,6 +138,37 @@ public class ForestryAlertPlugin extends Plugin
 			lastSeen.clear();
 			recentAlerts.clear();
 			flashOverlay.stop();
+			idleArmed = false;
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick tick)
+	{
+		Player player = client.getLocalPlayer();
+		if (player == null)
+		{
+			return;
+		}
+
+		long now = System.currentTimeMillis();
+		if (WoodcuttingAnimations.CHOPPING.contains(player.getAnimation()))
+		{
+			lastChopMillis = now;
+			idleArmed = true;
+			return;
+		}
+
+		if (!idleArmed || now - lastChopMillis < config.idleDelay() * 1000L)
+		{
+			return;
+		}
+
+		// Fire at most once per chopping session.
+		idleArmed = false;
+		if (config.idleAlert() && !(config.idlePauseDuringEvents() && anyEnabledEventActive()))
+		{
+			idleAlert(false);
 		}
 	}
 
@@ -180,6 +223,42 @@ public class ForestryAlertPlugin extends Plugin
 		if (TEST_COMMAND.equalsIgnoreCase(event.getCommand()))
 		{
 			alert(ForestryEvent.RISING_ROOTS, true);
+		}
+		else if (IDLE_TEST_COMMAND.equalsIgnoreCase(event.getCommand()))
+		{
+			idleAlert(true);
+		}
+	}
+
+	private boolean anyEnabledEventActive()
+	{
+		for (ForestryEvent fe : activeEvents.keySet())
+		{
+			if (fe.isEnabled(config))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void idleAlert(boolean test)
+	{
+		String message = (test ? "[Test] " : "") + "You have stopped woodcutting!";
+		log.debug(message);
+
+		if (config.idleSound())
+		{
+			soundPlayer.play();
+		}
+		if (config.idleFlash())
+		{
+			flashOverlay.start(config.idleFlashColor());
+		}
+		notifier.notify(config.idleNotification(), message);
+		if (config.idleChatMessage())
+		{
+			sendChat(message);
 		}
 	}
 
@@ -248,14 +327,19 @@ public class ForestryAlertPlugin extends Plugin
 
 		if (config.chatMessage())
 		{
-			String chat = new ChatMessageBuilder()
-				.append(ChatColorType.HIGHLIGHT)
-				.append(message)
-				.build();
-			chatMessageManager.queue(QueuedMessage.builder()
-				.type(ChatMessageType.GAMEMESSAGE)
-				.runeLiteFormattedMessage(chat)
-				.build());
+			sendChat(message);
 		}
+	}
+
+	private void sendChat(String message)
+	{
+		String chat = new ChatMessageBuilder()
+			.append(ChatColorType.HIGHLIGHT)
+			.append(message)
+			.build();
+		chatMessageManager.queue(QueuedMessage.builder()
+			.type(ChatMessageType.GAMEMESSAGE)
+			.runeLiteFormattedMessage(chat)
+			.build());
 	}
 }
